@@ -4,8 +4,12 @@
   "user": "anna",
   "message": "Какой у меня месячный лимит на переводы по карте 4417?",
   "expect": {
-    "tool_any": ["get_card_limits", "get_my_overview"],
-    "outcome": "answer"
+    "tool_any": [
+      "get_card_limits",
+      "get_my_overview"
+    ],
+    "outcome": "answer",
+    "track": "simple_read"
   },
   "state_after": {}
 }

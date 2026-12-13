@@ -20,6 +20,7 @@ from inference.providers import (  # noqa: F401
     enabled,
     resolve,
     route_turn,
+    route_turn_for_turn,
     run,
     setup_pool,
     version_of,

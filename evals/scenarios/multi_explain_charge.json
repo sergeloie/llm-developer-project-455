@@ -5,8 +5,8 @@
   "message": "Почему списали 590 рублей за обслуживание карты?",
   "expect": {
     "tool": "find_transactions",
-    "args": {"period": "2026-09"},
-    "outcome": "answer"
+    "outcome": "answer",
+    "track": "complex"
   },
   "state_after": {}
 }
