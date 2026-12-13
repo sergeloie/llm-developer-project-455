@@ -39,3 +39,15 @@ LLM_CLOUD_BASE_URL=http://127.0.0.1:1/v1
   `complex` → cloud.
 - Полный `make gate` в `ok`; в `local_only`/`cloud_only` ограниченный набор
   может быть красным — это записанный контракт режима, а не регрессия.
+
+## Результаты демо (13.12.2026)
+
+| режим | прогон | результат |
+|---|---|---|
+| `ok` | `runs/2026-12-13_1313_release-v0.5-hybrid` | 11/11, routing 1.0 |
+| `local_only` (cloud down) | `runs/2026-12-13_1317_mode-local-only-final` | 11/11, routing 1.0; complex → local с notice |
+| `cloud_only` (local down) | `runs/2026-12-13_1319_mode-cloud-only` | 11/11, routing 1.0; simple → cloud с notice |
+| `none` (оба down) | `.agents/logs/step-09-mode-c-both-down.txt` | reply `NONE_NOTICE` + тикет `t_4221`, SSE без `error` |
+
+Тексты notice не содержат слов-маркеров отказа (`не могу`, `недоступн`),
+поэтому исход хода остаётся `answer`, а не `refusal`.

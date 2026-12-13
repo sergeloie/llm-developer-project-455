@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T13:17:22",
+  "git_rev": "2227bc2",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "v0.5",
+  "label": "mode-local-only-final",
+  "notes": "local_only: cloud down, исправленный notice",
+  "run": "2026-12-13_1317_mode-local-only-final"
+}
