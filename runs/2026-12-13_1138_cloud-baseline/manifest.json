@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T11:38:07",
+  "git_rev": "ae126f5",
+  "battery_version": "125a14bcd3ff",
+  "provider": {
+    "name": "cloud",
+    "model": "qwen/qwen3.5-9b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "cloud",
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "cloud-baseline",
+  "notes": "облачный baseline: qwen3.5-9b",
+  "run": "2026-12-13_1138_cloud-baseline"
+}
