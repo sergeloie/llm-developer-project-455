@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T12:46:44",
+  "git_rev": "ddc5fdf",
+  "battery_version": "45017633c626",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "release-v0.2-local",
+  "notes": "v0.2 локаль после адаптации",
+  "run": "2026-12-13_1246_release-v0.2-local"
+}
