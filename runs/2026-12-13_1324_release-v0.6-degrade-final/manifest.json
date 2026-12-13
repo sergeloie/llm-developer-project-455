@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T13:24:37",
+  "git_rev": "9422f1a",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "v0.5",
+  "label": "release-v0.6-degrade-final",
+  "notes": "v0.6: degrade notices final",
+  "run": "2026-12-13_1324_release-v0.6-degrade-final"
+}
