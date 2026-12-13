@@ -1,5 +1,5 @@
 {
-  "current": "v0.3",
+  "current": "v0.4",
   "models": {
     "qwen/qwen3-4b-2507": {
       "file": "Qwen3-4B-Instruct-2507-Q8_0.gguf",
@@ -47,6 +47,26 @@
       "run": "runs/2026-12-13_1300_release-v0.3-router-rule",
       "status": "stable",
       "notes": "router: rule (routing_accuracy 1.0), prompt 0.82; Qwen3-4B Q8_0",
+      "model": "qwen/qwen3-4b-2507",
+      "launch": {
+        "cmd": "llama-server",
+        "args": [
+          "--threads",
+          "4"
+        ],
+        "note": "args — флаги стека сверх базовых из scripts/launch_local.py (--launch-args)"
+      },
+      "provider": {
+        "name": "local",
+        "model": "qwen/qwen3-4b-2507"
+      }
+    },
+    "v0.4": {
+      "date": "2026-12-13T13:05:44",
+      "git_rev": "12464bd",
+      "run": "runs/2026-12-13_1305_release-v0.4-anonymizer",
+      "status": "stable",
+      "notes": "PII-анонимизатор cloud: точность 15/15, полнота 15/15; router rule",
       "model": "qwen/qwen3-4b-2507",
       "launch": {
         "cmd": "llama-server",
