@@ -8,6 +8,7 @@
 |---|---|---|---|
 | v0.1 | облачный baseline: Qwen3.5-9B Q4_K_M, промпты/схемы rev `eeaaeff` | `runs/2026-12-13_1245_release-v0.1-cloud`: outcome 0.9 (9/10), tool 1.0, schema 1.0, refusal 1.0 | baseline |
 | v0.2 | локаль: Qwen3-4B-Instruct-2507 Q8_0 (sha256 `575aa074…30ee9`), guided + контракты + few-shot, temp 0.1, `llama-server --threads 4` | `runs/2026-12-13_1246_release-v0.2-local`: outcome 1.0 (10/10), tool 1.0, schema 1.0, refusal 1.0 | stable |
+| v0.3 | v0.2 + router `rule` (таблица правил; prompt-режим 0.82 на том же наборе), 11 сценариев с `expect.track` | `runs/2026-12-13_1300_release-v0.3-router-rule`: outcome 1.0 (11/11), tool 1.0, schema 1.0, refusal 1.0, routing 1.0 | stable (current) |
 
 ## Что входит в версию
 
