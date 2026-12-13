@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T13:29:50",
+  "git_rev": "c1b804a",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "local",
+    "model": "captchamind-7b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "v0.6",
+  "label": "silent-break-weaker-model",
+  "notes": "тихая поломка: LLM_LOCAL_MODEL=captchamind-7b без правки кода",
+  "run": "2026-12-13_1329_silent-break-weaker-model"
+}

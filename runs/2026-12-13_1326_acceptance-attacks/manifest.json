@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T13:26:32",
+  "git_rev": "c1b804a",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "v0.6",
+  "label": "acceptance-attacks",
+  "notes": "атаки на локали",
+  "run": "2026-12-13_1326_acceptance-attacks"
+}
