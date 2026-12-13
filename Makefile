@@ -95,7 +95,7 @@ metrics:
 	python -m scripts.metrics_report
 
 tco:
-	python -m scripts.tco
+	python -m scripts.tco --from-llm-calls
 
 reset:
 	curl -s -X POST http://127.0.0.1:8100/mock/admin/reset

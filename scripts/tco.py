@@ -58,24 +58,90 @@ def main() -> None:
     parser.add_argument("--out", default="", help="путь для markdown (по умолчанию stdout)")
     args = parser.parse_args()
 
-    # TODO(экономика): посчитайте стоимость трёх конфигураций и break-even.
-    # Токены на диалог = tokens_per_call × calls_per_dialog; без флагов средние
-    # берутся из llm_calls через _avg_from_llm_calls().
-    # Облако: диалоги × токены / 1e6 × смешанная цена, где смешанная цена
-    # = 0.8 × LLM_CLOUD_PRICE_IN_RUB_PER_1M + 0.2 × LLM_CLOUD_PRICE_OUT_RUB_PER_1M
-    # (по умолчанию 60 и 180).
-    # Локаль: фиксированные в месяц (железо / (amort_years × 12) или аренда,
-    # плюс power_w / 1000 × HOURS_PER_MONTH × kwh_price) + диалоги × токены / 1e6
-    # × LLM_LOCAL_RUB_PER_1M (по умолчанию 2).
-    # Гибрид: local_share = args.local_share (доля вызовов на локали, по умолчанию
-    # 0.8), облаку остаётся 1 − local_share. Переменные = диалоги × токены / 1e6
-    # × (local_share × LLM_LOCAL_RUB_PER_1M + облачная доля × смешанная цена),
-    # фиксированные = фиксированные локали × local_share.
-    # Выведите markdown-таблицу «фиксированные / переменные / итого / ₽ за диалог»
-    # и строку break-even, а с --out запишите её в файл. Суммы печатайте целыми
-    # рублями без разделителей разрядов (3940, а не 3 940): автопроверка ищет числа
-    # в выводе по подстроке.
-    raise NotImplementedError("TODO(экономика)")
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")
+
+    tokens_per_call = args.tokens_per_call
+    calls_per_dialog = args.calls_per_dialog
+    if args.from_llm_calls and (tokens_per_call <= 0 or calls_per_dialog <= 0):
+        avg_tokens, avg_calls = _avg_from_llm_calls()
+        tokens_per_call = tokens_per_call or avg_tokens
+        calls_per_dialog = calls_per_dialog or avg_calls
+    tokens_per_call = tokens_per_call or DEFAULT_TOKENS_PER_TURN
+    calls_per_dialog = calls_per_dialog or DEFAULT_CALLS_PER_DIALOG
+    tokens_per_dialog = tokens_per_call * calls_per_dialog
+
+    cloud_in = float(os.environ.get("LLM_CLOUD_PRICE_IN_RUB_PER_1M", "60"))
+    cloud_out = float(os.environ.get("LLM_CLOUD_PRICE_OUT_RUB_PER_1M", "180"))
+    cloud_price = 0.8 * cloud_in + 0.2 * cloud_out
+    local_price = float(os.environ.get("LLM_LOCAL_RUB_PER_1M", "2"))
+
+    if args.rent_monthly > 0:
+        hardware_monthly = args.rent_monthly
+    else:
+        hardware_monthly = args.hardware_cost / max(args.amort_years * 12, 1)
+    electricity = args.power_w / 1000 * HOURS_PER_MONTH * args.kwh_price
+    local_fixed = hardware_monthly + electricity
+
+    dialogs = args.dialogs_per_month
+    millions = dialogs * tokens_per_dialog / 1_000_000
+
+    cloud_total = millions * cloud_price
+    local_variable = millions * local_price
+    local_total = local_fixed + local_variable
+    share = min(max(args.local_share, 0.0), 1.0)
+    hybrid_variable = millions * (share * local_price + (1 - share) * cloud_price)
+    hybrid_fixed = local_fixed * share
+    hybrid_total = hybrid_fixed + hybrid_variable
+
+    def per_dialog(total: float) -> str:
+        return f"{total / dialogs:.2f}" if dialogs else "0.00"
+
+    def rub(value: float) -> str:
+        return str(int(round(value)))
+
+    lines = [
+        "# TCO: облако / локаль / гибрид",
+        "",
+        f"Входы: диалогов/мес {int(dialogs)}, токенов на вызов {int(tokens_per_call)}, "
+        f"вызовов на диалог {int(calls_per_dialog)}; облако {cloud_price:.0f} ₽/1M (смешанная), "
+        f"локаль {local_price:.0f} ₽/1M; гибрид local_share={share:.2f}.",
+        "",
+        "| конфигурация | фиксированные, ₽/мес | переменные, ₽/мес | итого, ₽/мес | ₽ за диалог |",
+        "|---|---|---|---|---|",
+        f"| облако | 0 | {rub(cloud_total)} | {rub(cloud_total)} | {per_dialog(cloud_total)} |",
+        f"| локаль | {rub(local_fixed)} | {rub(local_variable)} | {rub(local_total)} | {per_dialog(local_total)} |",
+        f"| гибрид | {rub(hybrid_fixed)} | {rub(hybrid_variable)} | {rub(hybrid_total)} | {per_dialog(hybrid_total)} |",
+        "",
+    ]
+    cloud_per_dialog = tokens_per_dialog / 1_000_000 * cloud_price
+    local_per_dialog = tokens_per_dialog / 1_000_000 * local_price
+    margin = cloud_per_dialog - local_per_dialog
+    if margin > 0:
+        break_even = local_fixed / margin
+        lines += [
+            f"break-even: {int(round(break_even))} диалогов/мес "
+            f"(при меньшем объёме дешевле облако, при большем — локаль).",
+            f"При {int(dialogs)} диалогах/мес локаль выгоднее облака "
+            f"на {rub(cloud_total - local_total)} ₽/мес."
+            if local_total < cloud_total else
+            f"При {int(dialogs)} диалогах/мес облако дешевле локали "
+            f"на {rub(local_total - cloud_total)} ₽/мес.",
+        ]
+    else:
+        lines.append("break-even: нет — локаль не окупается при этих ценах.")
+
+    report = "\n".join(lines) + "\n"
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(report, encoding="utf-8")
+        print(f"отчёт: {out_path}")
+    else:
+        print(report, end="")
+
 
 if __name__ == "__main__":
     main()
+
