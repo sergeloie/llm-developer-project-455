@@ -13,16 +13,36 @@
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Нужны Python 3.12+, Docker (Postgres+pgvector) и любой OpenAI-совместимый
+endpoint модели: облако и/или локальный сервер (LM Studio, Ollama, llama.cpp,
+vLLM). На Windows проект удобнее вести в WSL2.
 
 ```bash
 git clone https://github.com/sergeloie/llm-developer-project-455.git
 cd llm-developer-project-455
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # LLM_CLOUD_* / LLM_LOCAL_* и порядок пула
+make infra && make migrate && make seed
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+make stand      # :8100 — веб-чат и моки банка
+make pdp        # :9100 — политики прав
+make guardrail  # :8300 — проверки безопасности
+make actions    # :8220 — action-MCP
+make api        # :8000 — backend и оркестратор
+python tests/smoke.py            # проверки контура и модельного слоя
+make gate                        # батарея против thresholds.json
+make scenarios                   # матрица диалогов
+make metrics && make tco         # экономика на llm_calls
+```
+
+Модельный слой живёт в `inference/`, eval-батарея — в `evals/scenarios/`,
+история прогонов — в `runs/`. Итоговые артефакты: `docs/benchmarks.md`,
+`docs/versions.md`, `docs/economics.md`, `docs/modes.md`, `docs/acceptance.md`.
 
 ---
 
