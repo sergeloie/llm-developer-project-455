@@ -48,9 +48,9 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
 
     # routing хода: трек приклеивает ход к провайдеру
     try:
-        from inference import route_turn
+        from inference import route_turn_for_turn
 
-        route_turn(session.trace_id, message)
+        await route_turn_for_turn(session.trace_id, message)
     except Exception:  # noqa: BLE001 — routing не обязан быть настроен
         pass
 

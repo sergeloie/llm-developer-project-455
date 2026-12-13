@@ -148,31 +148,47 @@ def resolve(trace_id: str, agent_id: str = "") -> Provider:
 
 
 def route_turn(trace_id: str, message: str) -> str:
-    """Классифицировать трек хода и приклеить его к провайдеру.
+    """Классифицировать трек хода и приклеить его к провайдеру (sync-обёртка).
 
-    ROUTING_MODE=off — решение не принимается (пустой трек). rule/prompt —
-    classify/classify_with_model; трек сохраняется sticky по trace_id,
-    провайдер для трека выбирает degrade/пул (в гибриде: simple_read/kb →
-    local, complex → cloud).
+    Основная реализация — async route_turn_for_turn; синхронная версия нужна
+    только тем, кто не может ждать, и работает лишь в rule-режиме.
     """
+    mode = (os.environ.get("ROUTING_MODE", "off") or "off").lower()
+    if mode != "rule":
+        return ""
+    try:
+        from inference import router
+
+        track = router.classify(message)
+    except Exception:  # noqa: BLE001 — routing не может уронить ход
+        return ""
+    _bind_track(trace_id, track)
+    return track
+
+
+def _bind_track(trace_id: str, track: str) -> None:
+    if not trace_id or track not in ("simple_read", "kb", "action", "complex"):
+        return
+    TRACE_TRACKS[trace_id] = track
+    preferred = "cloud" if track == "complex" else "local"
+    provider = _by_name(preferred)
+    if provider is not None and provider.live():
+        TRACE_PROVIDERS[trace_id] = provider.name
+
+
+async def route_turn_for_turn(trace_id: str, message: str) -> str:
+    """Трек хода: rule-таблица или промпт-режим; приклеивает провайдера."""
     mode = (os.environ.get("ROUTING_MODE", "off") or "off").lower()
     if mode not in ("rule", "prompt"):
         return ""
     try:
         from inference import router
 
-        track = router.classify_with_model(message) if mode == "prompt" else router.classify(message)
-        if asyncio.iscoroutine(track):
-            # промпт-режим асинхронный; в оркестраторе ход ждёт result позже
-            track = asyncio.get_event_loop().run_until_complete(track) if False else ""
+        track = (await router.classify_with_model(message)
+                 if mode == "prompt" else router.classify(message))
     except Exception:  # noqa: BLE001 — routing не может уронить ход
         return ""
-    if trace_id:
-        TRACE_TRACKS[trace_id] = track
-        preferred = "local" if track in ("simple_read", "kb") else ("cloud" if track == "complex" else "")
-        provider = _by_name(preferred) if preferred else None
-        if provider is not None and provider.live():
-            TRACE_PROVIDERS[trace_id] = provider.name
+    _bind_track(trace_id, track)
     return track
 
 

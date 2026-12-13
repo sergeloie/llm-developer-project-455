@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T12:56:50",
+  "git_rev": "bd98460",
+  "battery_version": "9ee32a67a908",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "v0.2",
+  "label": "router-rule-final",
+  "notes": "router rule, добавлен kb_how_to_block",
+  "run": "2026-12-13_1256_router-rule-final"
+}
