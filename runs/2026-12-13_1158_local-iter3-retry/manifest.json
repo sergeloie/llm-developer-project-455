@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T11:58:19",
+  "git_rev": "75c2558",
+  "battery_version": "45017633c626",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.0,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "local-iter3-retry",
+  "notes": "повтор multi после сбоя соединения",
+  "run": "2026-12-13_1158_local-iter3-retry"
+}

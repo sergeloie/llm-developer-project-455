@@ -229,7 +229,7 @@ async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tu
             continue
         bound_agent = dataclasses.replace(agent, model=_model_for(provider))
         try:
-            result = await Runner.run(bound_agent, run_input)
+            result = await Runner.run(bound_agent, run_input, max_turns=6)
         except Exception as exc:  # noqa: BLE001 — решаем, ретраить или нет
             last_exc = exc
             if not _retryable(exc):

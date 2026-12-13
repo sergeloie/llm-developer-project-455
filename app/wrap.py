@@ -97,6 +97,10 @@ def wrap_mcp_tool(session: Session, name: str) -> FunctionTool:
         description=session.pool.tool_description(name),
         params_json_schema=session.pool.tool_schema(name),
         on_invoke_tool=invoke,
+        # Локальные модели чаще ошибаются в строгой JSON-схеме аргументов:
+        # нестрогий режим принимает эквивалентные формы и не зацикливает
+        # вызов на валидации (контракт всё равно проверяет MCP-сервер).
+        strict_json_schema=False,
     )
 
 

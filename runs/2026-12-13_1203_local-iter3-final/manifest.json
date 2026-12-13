@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T12:03:53",
+  "git_rev": "75c2558",
+  "battery_version": "45017633c626",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.0,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "local-iter3-final",
+  "notes": "итерация 3: финальный прогон (few-shot, temperature=0.0)",
+  "run": "2026-12-13_1203_local-iter3-final"
+}

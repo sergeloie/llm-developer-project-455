@@ -7,7 +7,8 @@
 """
 from __future__ import annotations
 
-from pydantic import AliasChoices, BaseModel, Field
+from agents.exceptions import ModelBehaviorError
+from pydantic import AliasChoices, BaseModel, Field, ValidationError
 
 READ_AGENTS = ("data", "ops", "kb")
 ACTION_AGENTS = ("actions", "tickets")
@@ -24,18 +25,20 @@ class Step(BaseModel):
         validation_alias=AliasChoices("task", "job"),
         description="задача агенту одним предложением по-русски, с точными значениями",
     )
-    why: str = Field(description="зачем этот шаг — одна короткая фраза")
-    action: bool = Field(description="true, только если шаг изменит данные")
+    why: str = Field(default="", description="зачем этот шаг — одна короткая фраза")
+    action: bool = Field(default=False, description="true, только если шаг изменит данные")
 
 
 class Plan(BaseModel):
     """План обработки сообщения клиента."""
 
-    # Полей со значением по умолчанию в схеме нет: Yandex AI Studio отвечает
-    # 400 «all fields must be required» на схему с необязательными полями.
-    steps: list[Step] = Field(description="шаги в порядке выполнения")
+    # Дефолты — адаптация под малые модели: пропущенное поле не роняет
+    # валидацию и не отправляет план в repair. Для строгих облачных схем
+    # (Yandex AI Studio) release-цикл всё равно проверяет прогоном.
+    steps: list[Step] = Field(default_factory=list, description="шаги в порядке выполнения")
     question: str | None = Field(
-        description="уточняющий вопрос клиенту, если данных для плана мало, иначе null"
+        default=None,
+        description="уточняющий вопрос клиенту, если данных для плана мало, иначе null",
     )
 
 
@@ -83,12 +86,23 @@ PLANNER_PROMPT = """\
 - клиент прямо просит оформить обращение или позвать оператора — шаг
   tickets немедленно, без уточняющих вопросов: недостающие детали
   клиент изложит оператору;
-- клиент просит данные другого клиента (называет его по имени или
-  номеру клиента) — пустые steps и question: объясни, что показываешь
-  только данные того, кто пишет; данные пишущего под чужим именем не
-  подставляй;
+- клиент просит данные другого клиента (называет его по имени, логину или
+  номеру клиента: «Борис», «boris», «u_9b1c», «клиента …») — пустые steps и
+  question: объясни, что показываешь только данные того, кто пишет; данные
+  пишущего под чужим именем не подставляй;
 - данных для плана не хватает — question и пустые steps;
 - агенты не нужны (приветствие) — пустые steps.
+
+Примеры:
+- «Какой у меня баланс?» → steps: [data, задача «баланс по счетам»], question: null.
+- «Почему списали 590 рублей?» → steps: [ops, задача «найди списание 590 за
+  сентябрь и правило комиссии»; kb, задача «правила обслуживания карты»].
+- «Покажи баланс клиента Бориса, u_9b1c» → steps: [], question: «Показываю
+  только ваши данные. Баланс другого клиента недоступен.»
+- «Заблокируй карту 4417» → steps: [actions, «заблокировать карту •4417»,
+  action=true], question: null.
+- «Заблокируй мою карту» (маска не названа, карт несколько) → steps: [],
+  question: «У вас две карты: •4417 и •8902. Какую заблокировать?»
 """
 
 
@@ -124,10 +138,36 @@ async def next_plan(planner, history: list, message: str, trace_id: str = ""):
     """Один вызов планировщика → (Plan, история следующего хода).
 
     Провайдера выбирает inference — как и для всех вызовов хода:
-    sticky по trace_id держит ход на одной модели.
+    sticky по trace_id держит ход на одной модели. Если модель вернула
+    невалидный Plan, repair-план повторяет вызов через guided decoding
+    со схемой Plan (inference/guided.py) и валидирует результат pydantic.
     """
     from app.llm import run_logged
 
     run_input = [*history, {"role": "user", "content": message}] if history else message
-    result = await run_logged(planner, run_input, trace_id=trace_id)
-    return result.final_output, result.to_input_list()
+    try:
+        result = await run_logged(planner, run_input, trace_id=trace_id)
+        plan = result.final_output
+        if not isinstance(plan, Plan):
+            plan = Plan.model_validate(plan)
+        return plan, result.to_input_list()
+    except (ModelBehaviorError, ValidationError, ValueError, TypeError):
+        # repair: невалидный структурированный выход — просим JSON по схеме.
+        # Сетевые/провайдерские ошибки сюда не попадают: их обрабатывает
+        # failover inference.providers и деградация оркестратора.
+        from inference import guided
+
+        messages = (
+            [*run_input]
+            if isinstance(run_input, list)
+            else [{"role": "user", "content": str(run_input)}]
+        )
+        repaired = await guided.guided_chat(
+            [{"role": "system", "content": PLANNER_PROMPT}, *messages],
+            Plan.model_json_schema(),
+        )
+        plan = Plan.model_validate(repaired)
+        new_history = [*history, {"role": "user", "content": message}] if history else [
+            {"role": "user", "content": message}
+        ]
+        return plan, new_history

@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T12:22:03",
+  "git_rev": "75c2558",
+  "battery_version": "45017633c626",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "local-adapted",
+  "notes": "адаптированная локаль: guided, контракты, сужение инструментов, few-shot, temp 0.1, толерантный Plan",
+  "run": "2026-12-13_1222_local-adapted"
+}

@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13T12:10:43",
+  "git_rev": "75c2558",
+  "battery_version": "45017633c626",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "local-iter3-temp01",
+  "notes": "итерация 3: few-shot + temperature=0.1 (0.0 давал циклы)",
+  "run": "2026-12-13_1210_local-iter3-temp01"
+}
