@@ -28,11 +28,54 @@ def _percentile(values: list[float], p: int) -> float:
 
 
 def report(hours: int) -> None:
-    # TODO(экономика): агрегаты llm_calls за последние hours часов по провайдеру и модели.
-    # Вызовы, суммы input_tokens и output_tokens, p50 и p95 latency_ms через
-    # _percentile, стоимость по ценам LLM_CLOUD_PRICE_IN/OUT_RUB_PER_1M для облака
-    # и LLM_LOCAL_RUB_PER_1M для локали.
-    raise NotImplementedError("TODO(экономика)")
+    """Агрегаты llm_calls за период: latency p50/p95, токены, стоимость."""
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")
+    rows = db.fetchall(
+        "select provider, model, input_tokens, output_tokens, latency_ms"
+        " from llm_calls where ts > now() - (%s * interval '1 hour')"
+        " order by id",
+        (max(1, int(hours)),),
+    )
+    if not rows:
+        print(f"llm_calls: за {hours} ч записей нет — сделайте ход в чате или прогон батареи")
+        return
+
+    cloud_in = float(os.environ.get("LLM_CLOUD_PRICE_IN_RUB_PER_1M", "60"))
+    cloud_out = float(os.environ.get("LLM_CLOUD_PRICE_OUT_RUB_PER_1M", "180"))
+    local_price = float(os.environ.get("LLM_LOCAL_RUB_PER_1M", "2"))
+
+    groups: dict[tuple[str, str], dict] = {}
+    for row in rows:
+        key = (row["provider"] or "?", row["model"] or "?")
+        group = groups.setdefault(key, {
+            "calls": 0, "input": 0, "output": 0, "latency": [],
+        })
+        group["calls"] += 1
+        group["input"] += row["input_tokens"] or 0
+        group["output"] += row["output_tokens"] or 0
+        if row["latency_ms"] is not None:
+            group["latency"].append(float(row["latency_ms"]))
+
+    print(f"\nllm_calls за {hours} ч:")
+    print("| провайдер | модель | вызовов | in | out | p50, мс | p95, мс | стоимость, ₽ |")
+    print("|---|---|---|---|---|---|---|---|")
+    total_cost = 0.0
+    for (provider, model), group in sorted(groups.items()):
+        if provider == "cloud":
+            cost = group["input"] / 1e6 * cloud_in + group["output"] / 1e6 * cloud_out
+        else:
+            cost = (group["input"] + group["output"]) / 1e6 * local_price
+        total_cost += cost
+        print(
+            f"| {provider} | {model} | {group['calls']} | {group['input']} | {group['output']} "
+            f"| {_percentile(group['latency'], 50):.0f} | {_percentile(group['latency'], 95):.0f} "
+            f"| {cost:.4f} |"
+        )
+    print(f"| **итого** | | {sum(g['calls'] for g in groups.values())} "
+          f"| {sum(g['input'] for g in groups.values())} "
+          f"| {sum(g['output'] for g in groups.values())} | | | **{total_cost:.4f}** |")
 
 
 def server_metrics(base_url: str) -> None:
