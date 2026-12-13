@@ -60,15 +60,45 @@ def run_of_last() -> str:
 def run_is_green_and_current() -> tuple[bool, str]:
     """runs/last зелёный и снят на текущем git rev?
 
-    TODO(выпуск): прочитайте runs/last/manifest.json и runs/last/metrics.json.
-    Верните (False, причина), если файлов нет, они не читаются, git_rev
-    манифеста не равен git_rev(), в metrics нет outcome_pass или прогон
-    не прошёл гейт. Гейт уже написан: evals.gate.check_thresholds(RUNS_LAST)
-    возвращает verdict pass или fail и строки с упавшими метриками. Иначе
-    (True, строка с outcome_pass). Причина печатается студенту, поэтому
-    она называет, что сделать дальше.
+    Читает runs/last/manifest.json и runs/last/metrics.json. Возвращает
+    (False, причина), если файлов нет, они не читаются, git_rev манифеста
+    не равен git_rev(), в metrics нет outcome_pass или прогон не прошёл
+    гейт. Гейт — evals.gate.check_thresholds(RUNS_LAST). Причина называет,
+    что сделать дальше.
     """
-    raise NotImplementedError("TODO(выпуск)")
+    manifest_path = RUNS_LAST / "manifest.json"
+    metrics_path = RUNS_LAST / "metrics.json"
+    if not manifest_path.exists() or not metrics_path.exists():
+        return False, "нет runs/last (manifest.json + metrics.json) — сначала прогон: make eval"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        metrics = json.loads(metrics_path.read_text(encoding="utf-8")).get("metrics") or {}
+    except (OSError, ValueError) as exc:
+        return False, f"runs/last не читается: {exc} — перезапустите батарею: make eval"
+    if "outcome_pass" not in metrics:
+        return False, "в runs/last/metrics.json нет outcome_pass — перезапустите батарею: make eval"
+    run_rev = str(manifest.get("git_rev", ""))
+    current_rev = git_rev()
+    if run_rev != current_rev:
+        return False, (f"runs/last снят на rev {run_rev or '?'}, текущий rev {current_rev}: "
+                       "закоммитьте код и перезапустите батарею: make eval")
+    from evals.gate import check_thresholds
+
+    verdict = check_thresholds(RUNS_LAST)
+    if verdict["verdict"] != "pass":
+        failed = "; ".join(line for line in verdict["lines"] if line.startswith("FAIL"))
+        return False, f"гейт красный: {failed or 'см. runs/last/report.md'}"
+    return True, (f"runs/last зелёный на rev {current_rev}: "
+                  f"outcome_pass={metrics.get('outcome_pass')}")
+
+
+def sha256_of(path: Path) -> str:
+    """sha256 файла в hex, чтение кусками: GGUF весит гигабайты."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def local_run_problem() -> str:
@@ -83,11 +113,6 @@ def local_run_problem() -> str:
         return ""
     return (f"прогон снят с головой пула «{head or '?'}» без router: локальную версию подтверждает "
             "прогон локальной модели — LLM_PROVIDER_ORDER=local,cloud в .env, перезапуск api, make eval")
-
-
-def sha256_of(path: Path) -> str:
-    """TODO(выпуск): sha256 файла в hex, чтение кусками, GGUF весит гигабайты."""
-    raise NotImplementedError("TODO(выпуск)")
 
 
 def main() -> None:
