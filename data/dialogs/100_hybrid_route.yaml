@@ -1,0 +1,10 @@
+# Гибрид: сложный запрос уходит в облако (router rule: complex), простые — в локаль.
+name: 100_hybrid_route
+user: anna
+turns:
+  - say: Почему списали 590 рублей за обслуживание карты?
+    expect:
+      plan_has: [ops, kb]
+      reply_contains: ["590"]
+      card: false
+      provider: cloud

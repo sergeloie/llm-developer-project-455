@@ -46,11 +46,22 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
     """Полный ход: guardrail → карточка/план → агенты → guardrail → ответ."""
     session.trace_id = f"tr_{uuid.uuid4().hex[:12]}"
 
+    # режим провайдеров: ok / local_only / cloud_only / none (кэш ~20с)
+    mode_info = {"mode": "ok", "live": {}}
+    try:
+        from inference import degrade
+        from inference.providers import PROVIDERS
+
+        mode_info = degrade.check(PROVIDERS)
+    except Exception:  # noqa: BLE001 — без degrade-модуля работаем как обычно
+        pass
+
     # routing хода: трек приклеивает ход к провайдеру
+    track = ""
     try:
         from inference import route_turn_for_turn
 
-        await route_turn_for_turn(session.trace_id, message)
+        track = await route_turn_for_turn(session.trace_id, message)
     except Exception:  # noqa: BLE001 — routing не обязан быть настроен
         pass
 
@@ -99,6 +110,16 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
     except Exception as e:  # noqa: BLE001 — пул провайдеров исчерпан: деградация, не ошибка
         await _degrade_turn(session, message, emit, repr(e)[:160])
         return
+
+    # режим деградации: честный текст для клиента, если маршрут ограничен
+    try:
+        from inference import degrade
+
+        notice = degrade.notice_for(mode_info.get("mode", "ok"), track)
+        if notice:
+            reply_text = f"{reply_text}\n{notice}"
+    except Exception:  # noqa: BLE001 — notice не может уронить ход
+        pass
 
     # 2) выход guardrail: ответ и карточка проверяются до показа
     fresh = cards.active(session)
