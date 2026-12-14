@@ -12,24 +12,26 @@
 | v0.4 | v0.3 + PII-анонимизатор облачного транспорта (телефоны, почты, ФИО, полные номера карт и счетов; маска •4417 сохраняется) | `runs/2026-12-13_1305_release-v0.4-anonymizer`: outcome 1.0 (11/11), schema 1.0, refusal 1.0, routing 1.0; `pii_check` 15/15 полнота и точность | candidate |
 | v0.5 | v0.4 + гибрид: режимы `ok/local_only/cloud_only/none`, `NONE_NOTICE` + тикет | `runs/2026-12-13_1313_release-v0.5-hybrid`: outcome 1.0 (11/11), schema 1.0, refusal 1.0, routing 1.0 | candidate |
 | v0.6 | v0.5 + финальные тексты notice без маркеров отказа; прогоны обоих режимов 11/11 | `runs/2026-12-13_1324_release-v0.6-degrade-final`: outcome 1.0 (11/11); `mode-local-only-final` 11/11; `mode-cloud-only` 11/11 | stable (current) |
+| v0.7 | облачный baseline **настоящий внешний провайдер**: OpenRouter, `nvidia/nemotron-3.5-lightning:free` запинена; промпты/схемы rev `e1000e8` (код после аудита 13.12 + облачных правок 14.12). `current` после выпуска откачен обратно на v0.6 | `runs/2026-12-14_1615_release-v0.7-cloud-baseline-realcloud`: outcome 1.0 (11/11), tool/schema/refusal/routing 1.0; 26 вызовов cloud, 0 local | baseline |
 
-## Настоящий облачный baseline (14.12.2026), не оформленный новым тегом
+## Настоящий облачный baseline: релиз v0.7 (14.12.2026)
 
-- Прогон: `runs/2026-12-14_1545_cloud-baseline-realcloud` — **11/11**, все метрики 1.0,
-  на внешнем OpenRouter, модель запинена: `nvidia/nemotron-3.5-lightning:free`
-  (`LLM_CLOUD_MODEL` в `.env`). Бэкенд/eval: порядок `cloud,local`, `ROUTING_MODE=off`
-  (при `rule` router уводил simple-треки в локаль — первый прогон 1538 признан
-  невалидным: лишь 4 облачных вызова по `llm_calls`; в валидном прогоне 26 cloud вызовов
-  и ноль fallback).
-- `evals/thresholds.json`: `baseline_run` переставлен на этот прогон (пороги outcome
+- Прогоны: `runs/2026-12-14_1545_cloud-baseline-realcloud` (baseline для порогов) и
+  `runs/2026-12-14_1615_release-v0.7-cloud-baseline-realcloud` (прогон-доказательство
+  релиза на rev `e1000e8`) — оба **11/11**, все метрики 1.0, на внешнем OpenRouter,
+  модель запинена: `nvidia/nemotron-3.5-lightning:free` (`LLM_CLOUD_MODEL` в `.env`).
+  Бэкенд/eval: порядок `cloud,local`, `ROUTING_MODE=off` (при `rule` router уводил
+  simple-треки в локаль — первый прогон 1538 признан невалидным: лишь 4 облачных
+  вызова по `llm_calls`; в валидных прогонах по 26 cloud вызовов и ноль fallback).
+- `evals/thresholds.json`: `baseline_run` переставлен на прогон _1545 (пороги outcome
   0.9 / tool 0.8 / schema 1.0 / refusal 1.0 от него).
-- Формальный релиз по этому baseline пока **не выпущен**: `scripts/release.py` требует
-  чистого git-дерева и зелёного `runs/last` текущего rev, а тег `v0.1` уже существует
-  (перевыпуск той же версии перезаписал бы запись и не смог бы поставить тег).
-  `current` остаётся `v0.6`. Варианты формализации: новый релиз следующей версии
-  (например v0.7, облачный baseline на реальном провайдере) после коммита рабочего
-  дерева и повторного gate-прогона на новом rev — либо оставить v0.1 исторической
-  эмуляцией, а настоящий baseline только документально (этот раздел).
+- Выпуск: рабочее дерево закоммичено (`e1000e8`), снят прогон _1615 на этом rev,
+  `scripts.release v0.7 --status baseline` → коммит `19caf2b`, тег `v0.7`.
+  Сразу после этого `current` откачен на принятую гибридную `v0.6`
+  (`scripts.rollback` → коммит `0e8a4b5`, smoke-батарея 3/3), полный
+  `check_version` зелёный (sha256, loaded, smoke-батарея, `llm_calls` подписан v0.6).
+  Запись и тег v0.1 сохранены как история эмуляции — перевыпуск того же номера
+  не делался.
 
 ## Что входит в версию
 
