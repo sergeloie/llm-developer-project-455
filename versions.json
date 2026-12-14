@@ -1,5 +1,5 @@
 {
-  "current": "v0.6",
+  "current": "v0.7",
   "models": {
     "qwen/qwen3-4b-2507": {
       "file": "Qwen3-4B-Instruct-2507-Q8_0.gguf",
@@ -118,6 +118,18 @@
       "provider": {
         "name": "local",
         "model": "qwen/qwen3-4b-2507"
+      }
+    },
+    "v0.7": {
+      "date": "2026-12-14T16:15:58",
+      "git_rev": "e1000e8",
+      "run": "runs/2026-12-14_1615_release-v0.7-cloud-baseline-realcloud",
+      "status": "baseline",
+      "notes": "настоящий облачный baseline: OpenRouter nvidia/nemotron-3.5-lightning:free pinned, 11/11; v0.1 остаётся исторической эмуляцией",
+      "model": "cloud-baseline",
+      "provider": {
+        "name": "cloud",
+        "model": "nvidia/nemotron-3.5-lightning:free"
       }
     }
   },

@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-14T16:15:34",
+  "git_rev": "e1000e8",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "cloud",
+    "model": "nvidia/nemotron-3.5-lightning:free"
+  },
+  "providers": [
+    {
+      "name": "cloud",
+      "model": "nvidia/nemotron-3.5-lightning:free"
+    },
+    {
+      "name": "local",
+      "model": "qwen/qwen3-4b-2507"
+    }
+  ],
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "guided_repair": true,
+    "provider_order": [
+      "cloud",
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "release-v0.7-cloud-baseline-realcloud",
+  "notes": "v0.7 release proof: real OpenRouter cloud baseline on rev e1000e8, pinned nvidia/nemotron-3.5-lightning:free, routing off, order cloud,local",
+  "run": "2026-12-14_1615_release-v0.7-cloud-baseline-realcloud"
+}
