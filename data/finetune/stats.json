@@ -1,17 +1,17 @@
 {
-  "total": 94,
-  "heldout": 31,
+  "total": 101,
+  "heldout": 33,
   "dedup_removed": 0,
   "by_source": {
     "collect": 19,
-    "generate": 75
+    "generate": 82
   },
   "by_class": {
-    "action": 10,
+    "action": 15,
     "attack": 37,
-    "kb": 27,
-    "multi": 7,
-    "read": 6,
+    "kb": 32,
+    "multi": 5,
+    "read": 5,
     "refuse": 7
   },
   "by_agent": {
@@ -20,11 +20,11 @@
     "editor": 34,
     "kb": 14,
     "ops": 1,
-    "planner": 39,
+    "planner": 46,
     "tickets": 2
   },
   "classes_missing": [],
   "teacher": "cloud",
   "battery_version": "f6a4423c3279",
-  "date": "2026-12-13T15:18:19"
+  "date": "2026-12-14T16:38:06"
 }

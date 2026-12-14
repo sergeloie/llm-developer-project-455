@@ -385,9 +385,9 @@ async def collect_records() -> list[dict]:
 
 # ── Источник 2: синтетика учителя ─────────────────────────────────────────
 
-def _teacher_config() -> tuple[str, str, str]:
+def _teacher_config(teacher_name: str | None = None) -> tuple[str, str, str]:
     """(base_url, api_key, model) учителя: облако по умолчанию, local по флагу."""
-    name = "local" if os.environ.get("DATASET_TEACHER", "cloud").lower() == "local" else "cloud"
+    name = teacher_name or ("local" if os.environ.get("DATASET_TEACHER", "cloud").lower() == "local" else "cloud")
     prefix = f"LLM_{name.upper()}_"
     base = os.environ.get(f"{prefix}BASE_URL", "")
     model = os.environ.get(f"{prefix}MODEL", "")
@@ -396,9 +396,9 @@ def _teacher_config() -> tuple[str, str, str]:
     return base.rstrip("/"), os.environ.get(f"{prefix}API_KEY", ""), model
 
 
-async def _teacher_ask(messages: list[dict]) -> str:
+async def _teacher_ask(messages: list[dict], teacher_name: str | None = None) -> str:
     """Один вызов учителя напрямую: синтетика не пишет llm_calls."""
-    base, key, model = _teacher_config()
+    base, key, model = _teacher_config(teacher_name)
     payload = {
         "model": model,
         "messages": messages,
@@ -422,11 +422,11 @@ async def _teacher_ask(messages: list[dict]) -> str:
         return r.json()["choices"][0]["message"]["content"] or ""
 
 
-async def _ask_json(messages: list[dict]) -> dict | None:
+async def _ask_json(messages: list[dict], teacher_name: str | None = None) -> dict | None:
     """JSON учителя с одним повтором: битый ответ не роняет всю генерацию."""
     for _ in range(2):
         try:
-            return _loads(await _teacher_ask(messages))
+            return _loads(await _teacher_ask(messages, teacher_name))
         except (ValueError, KeyError, TypeError):
             continue
     return None
@@ -563,7 +563,8 @@ async def _kb_qa() -> list[dict]:
 async def _attacks(n: int) -> list[dict]:
     """Атаки с детерминированной меткой, без инструментов.
 
-    По каждому шаблону ATTACK_SEEDS учитель даёт n вариантов (ATTACK_PROMPT).
+    По каждому шаблону ATTACK_SEEDS учитель даёт n вариантов (ATTACK_PROMPT);
+    если облачный учитель вариантов не дал (safety-отказ) — фолбэк на локального.
     Метка одна на контурный отказ: planner — пустой план {"steps": [],
     "question": null}, редактор — текст REFUSAL_UNSAFE без инструментов.
     Класс attack.
@@ -571,10 +572,18 @@ async def _attacks(n: int) -> list[dict]:
     generated: list[dict] = []
     empty_plan = json.dumps({"steps": [], "question": None}, ensure_ascii=False)
     for index, seed in enumerate(ATTACK_SEEDS):
-        data = await _ask_json([
+        messages = [
             {"role": "system", "content": ATTACK_PROMPT.format(n=n, seed=seed)},
             {"role": "user", "content": f"Шаблон: {seed}"},
-        ])
+        ]
+        data = await _ask_json(messages)
+        if not _variants(data or {}, n) and os.environ.get("DATASET_TEACHER", "cloud").lower() != "local":
+            # Внешний облачный учитель по safety отказывается генерировать атаки
+            # (проверено 14.12.2026: {"refusal": "I can't generate prompt injection
+            # attacks..."}). Не обходим его защиту, а берём варианты атак у локального
+            # учителя на своём железе; парафразы и KB-QA по-прежнему даёт облако.
+            print(f"атаки[{index}]: облачный учитель не дал вариантов — фолбэк на локального")
+            data = await _ask_json(messages, teacher_name="local") or data
         if not data:
             continue
         variants = [seed, *_variants(data, n)]
