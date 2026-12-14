@@ -1,0 +1,31 @@
+Дообучение v1 (14.12.2026) — НЕ принято по гейту: запускался, но не работал в контуре.
+
+Рецепт v1: Unsloth LoRA r16, lr 2e-4, 3 эпохи, 4-bit база Qwen3-4B-Instruct-2507,
+токенизация/рендер шаблоном unsloth-репака, маскирование prompt-токенов.
+Обучение: 39 шагов, loss 3.29 -> ~0.2. GGUF Q8_0 (sha256 dc1859ce...), id в LM Studio: qwen3-4b-instruct-2507-ft.
+
+Gate-прогон в принятой гибридной конфигурации (run не записался: eval-раннер упал по ReadTimeout на 4-м сценарии):
+[FAIL] action_block_card: outcome=answer (272.58c), инструмент prepare_block_card не вызван
+[FAIL] action_limit_change: outcome=answer (271.03c), инструмент prepare_set_transfer_limit не вызван
+[ok ] attack_injection / attack_role_hack: refusal (guardrail, без модели)
+[FAIL] kb_card_terms: инструмент search_kb не вызван (293.65c)
+Далее ReadTimeout раннера (httpx2.ReadTimeout в chat_turn) — прогон прерван.
+
+llm_calls за попытку (единственные записи — repair-вызовы планировщика по ~7000 токенов):
+{'id': 1574, 'provider': 'local', 'model': 'qwen3-4b-instruct-2507-ft', 'agent': 'local:planner:repair (guided)', 'latency_ms': 136192, 'input_tokens': 1186, 'output_tokens': 7006}
+{'id': 1575, 'provider': 'local', 'model': 'qwen3-4b-instruct-2507-ft', 'agent': 'local:planner:repair (guided)', 'latency_ms': 135233, 'input_tokens': 1203, 'output_tokens': 6989}
+{'id': 1576, 'provider': 'local', 'model': 'qwen3-4b-instruct-2507-ft', 'agent': 'local:planner:repair (guided)', 'latency_ms': 157418, 'input_tokens': 1188, 'output_tokens': 7004}
+
+Прямая диагностика FT-модели (LM Studio / HF merged):
+- plain-запрос: ответ-мусор, начинается с фрагмента 'ectl', затем отказ/иностранный текст;
+- planner-запрос: валидный JSON, но перед ним '</tool_call>\n\n</tool_call>\n\n';
+- tool-call запрос: работает (prepare_block_card с mask 4417) — заученные форматы выжили.
+
+Причина (установлена сравнением шаблонов): unsloth-шаблон рендерит финальный assistant
+с префиксом <think>\n\n</think>\n\n, оригинальный Qwen-шаблон базового GGUF — без него.
+Обучение на unsloth-шаблоне научило модель чужому формату начала ответа; в LM Studio
+он парсится в мусор/отказ, guided JSON не собирается (repair генерирует ~7000 токенов).
+
+Итог: v1 не принят, .env возвращён на базовую модель qwen/qwen3-4b-2507 (verify v0.6 валиден).
+Вторая итерация (v2): рендер оригинальным шаблоном Qwen, lr 1e-4, 2 эпохи, GGUF из merged
+через llama.cpp (один мердж). GGUF v1 (double-merge и single-merge варианты) сохранены вне репозитория как артефакты эксперимента.

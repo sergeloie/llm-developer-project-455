@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-14T18:27:42",
+  "git_rev": "1b6a531",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "local",
+    "model": "qwen/qwen3-4b-2507"
+  },
+  "providers": [
+    {
+      "name": "local",
+      "model": "qwen/qwen3-4b-2507"
+    },
+    {
+      "name": "cloud",
+      "model": "nvidia/nemotron-3.5-lightning:free"
+    }
+  ],
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "guided_repair": true,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "v0.6",
+  "label": "final-accepted-after-finetune-eval",
+  "notes": "accepted v0.6 restored after FT evaluation: FT2 gate 10/11 + scenarios 9/12 rejected (regression vs base 11/11 + 12/12); local back to base Qwen3-4B Q8_0",
+  "run": "2026-12-14_1827_final-accepted-after-finetune-eval"
+}
