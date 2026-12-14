@@ -284,10 +284,14 @@ def write_run(results: list[dict], scenarios: list[dict], label: str, notes: str
         "git_rev": git_rev(),
         "battery_version": battery_version(),
         "provider": provider.describe() if provider else {},
+        "providers": [p.describe() for p in PROVIDERS],
         "inference": {
             "temperature": rl.config.LLM_TEMPERATURE,
             "seed": None,
-            "guided": False,
+            # guided prompt-классификатор активен только в prompt-режиме;
+            # repair-плана Plan через guided_chat включён в коде всегда.
+            "guided": os.environ.get("ROUTING_MODE", "off").lower() == "prompt",
+            "guided_repair": True,
             "provider_order": [p.name for p in PROVIDERS],
             "routing_mode": os.environ.get("ROUTING_MODE", "off"),
         },

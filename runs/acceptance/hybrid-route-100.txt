@@ -1,0 +1,8 @@
+Сценарий 100_hybrid_route на принятой гибридной конфигурации (local,cloud + routing rule), 14.12.2026: сложный запрос (план ops+kb) обязан уйти в настоящее облако OpenRouter (nvidia/nemotron-3.5-lightning:free); раннер сверяет expect.provider с llm_calls хода.
+exit_code: 0
+
+
+──── матрица сценариев ────
+[ok ] 100_hybrid_route 
+
+итого: 1/1 зелёные

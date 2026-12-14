@@ -75,7 +75,7 @@ def main() -> None:
         raise SystemExit(0)
 
     model = data["models"][release["model"]]
-    path = model.get("path") or os.environ.get("LLM_LOCAL_MODEL_PATH", "")
+    path = os.environ.get("LLM_LOCAL_MODEL_PATH", "") or model.get("path", "")
     if not path or not Path(path).exists():
         print(f"GGUF не найден: {path} — проверьте versions.json / LLM_LOCAL_MODEL_PATH")
         raise SystemExit(1)

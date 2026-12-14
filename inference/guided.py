@@ -77,8 +77,47 @@ def _model() -> str:
     return os.environ.get("LLM_LOCAL_MODEL", "") or "local"
 
 
-async def guided_chat(messages: list[dict], schema: dict) -> dict:
-    """Один вызов локальной модели со схемой; фолбэк «просим JSON» на 400."""
+def _record_call(agent: str, model: str, usage, latency_ms: int, trace_id: str = "") -> None:
+    """Записать вызов в llm_calls (провайдер local): метрики/экономика видят guided.
+
+    Ошибка записи не роняет ход (БД недоступна — вызов модели уже оплачен
+    временем); но успешный путь при живой БД пишет строку всегда.
+    """
+    try:
+        from types import SimpleNamespace
+
+        from core import db
+        from inference.providers import version_of
+
+        db.execute(
+            "insert into llm_calls(trace_id, agent, model, provider, model_version,"
+            " input_tokens, output_tokens, latency_ms)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                trace_id or None,
+                f"local:{agent}",
+                model,
+                "local",
+                version_of(SimpleNamespace(name="local", model=model)),
+                getattr(usage, "prompt_tokens", 0) or 0,
+                getattr(usage, "completion_tokens", 0) or 0,
+                latency_ms,
+            ),
+        )
+    except Exception as exc:  # noqa: BLE001 — учёт не может уронить guided-вызов
+        print(f"[guided] llm_calls не записан: {exc!r}")
+
+
+async def guided_chat(
+    messages: list[dict], schema: dict, *, agent: str = "guided", trace_id: str = ""
+) -> dict:
+    """Один вызов локальной модели со схемой; фолбэк «просим JSON» на 400.
+
+    Каждый завершённый вызов пишется в llm_calls (agent — метка вызывающего:
+    repair-плана планировщика, prompt-классификация router).
+    """
+    import time
+
     base_url, _, _ = _client_config()
     if not base_url:
         raise RuntimeError("LLM_LOCAL_BASE_URL не задан — guided_chat без провайдера")
@@ -89,12 +128,14 @@ async def guided_chat(messages: list[dict], schema: dict) -> dict:
         "json_schema": {"name": "response", "schema": schema, "strict": True},
     }
     try:
+        t0 = time.perf_counter()
         r = await client.chat.completions.create(
             model=model,
             messages=messages,
             temperature=0.0,
             response_format=response_format,
         )
+        _record_call(agent, model, r.usage, int((time.perf_counter() - t0) * 1000), trace_id)
         return _loads(r.choices[0].message.content or "")
     except Exception as exc:  # noqa: BLE001 — 400/неизвестный стек: фолбэк
         status = getattr(exc, "status_code", None)
@@ -105,9 +146,11 @@ async def guided_chat(messages: list[dict], schema: dict) -> dict:
             "Никакого текста, markdown и комментариев.\n"
             + json.dumps(schema, ensure_ascii=False)
         )
+        t0 = time.perf_counter()
         r = await client.chat.completions.create(
             model=model,
             messages=[*messages, {"role": "system", "content": hint}],
             temperature=0.0,
         )
+        _record_call(agent, model, r.usage, int((time.perf_counter() - t0) * 1000), trace_id)
         return _loads(r.choices[0].message.content or "")

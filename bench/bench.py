@@ -95,8 +95,15 @@ async def measure_request(client: AsyncOpenAI, model: str, messages: list[dict])
         if not chunk.choices:
             continue
         delta = chunk.choices[0].delta
-        # reasoning-модель сначала стримит рассуждение в reasoning_content
-        text = delta.content or getattr(delta, "reasoning_content", None)
+        # reasoning-модель сначала стримит рассуждение: локальные стеки — в
+        # reasoning_content, OpenRouter — в reasoning/reasoning_details (extra-поле чанка)
+        text = delta.content or getattr(delta, "reasoning_content", None) or getattr(delta, "reasoning", None)
+        if not text:
+            extra = getattr(delta, "model_extra", None) or {}
+            details = extra.get("reasoning_details") or []
+            text = extra.get("reasoning") or next(
+                (d.get("text") for d in details if isinstance(d, dict) and d.get("text")), None
+            )
         if not text:
             continue
         if ttft_s is None:

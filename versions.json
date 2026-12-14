@@ -4,8 +4,7 @@
     "qwen/qwen3-4b-2507": {
       "file": "Qwen3-4B-Instruct-2507-Q8_0.gguf",
       "sha256": "575aa0743bc47b42f49908e9cf95f59094ff8f738db5faea252979a42ad30ee9",
-      "bytes": 4280404928,
-      "path": "N:\\lmstudio\\models\\lmstudio-community\\Qwen3-4B-Instruct-2507-GGUF\\Qwen3-4B-Instruct-2507-Q8_0.gguf"
+      "bytes": 4280404928
     }
   },
   "releases": {
@@ -25,7 +24,7 @@
       "date": "2026-12-13T12:46:48",
       "git_rev": "ddc5fdf",
       "run": "runs/2026-12-13_1246_release-v0.2-local",
-      "status": "stable",
+      "status": "candidate",
       "notes": "Qwen3-4B-Instruct-2507 Q8_0, адаптация: guided, контракты, few-shot",
       "model": "qwen/qwen3-4b-2507",
       "launch": {
@@ -45,7 +44,7 @@
       "date": "2026-12-13T13:00:58",
       "git_rev": "6b9b950",
       "run": "runs/2026-12-13_1300_release-v0.3-router-rule",
-      "status": "stable",
+      "status": "candidate",
       "notes": "router: rule (routing_accuracy 1.0), prompt 0.82; Qwen3-4B Q8_0",
       "model": "qwen/qwen3-4b-2507",
       "launch": {
@@ -65,7 +64,7 @@
       "date": "2026-12-13T13:05:44",
       "git_rev": "12464bd",
       "run": "runs/2026-12-13_1305_release-v0.4-anonymizer",
-      "status": "stable",
+      "status": "candidate",
       "notes": "PII-анонимизатор cloud: точность 15/15, полнота 15/15; router rule",
       "model": "qwen/qwen3-4b-2507",
       "launch": {
@@ -85,7 +84,7 @@
       "date": "2026-12-13T13:13:22",
       "git_rev": "4d5598c",
       "run": "runs/2026-12-13_1313_release-v0.5-hybrid",
-      "status": "stable",
+      "status": "candidate",
       "notes": "hybrid: router rule + degrade ok/local_only/cloud_only/none; NONE_NOTICE ticket",
       "model": "qwen/qwen3-4b-2507",
       "launch": {
@@ -133,6 +132,16 @@
       "date": "2026-12-13T12:48:44",
       "from": "v0.1",
       "to": "v0.2"
+    },
+    {
+      "date": "2026-12-13T15:09:56",
+      "from": "v0.6",
+      "to": "v0.5"
+    },
+    {
+      "date": "2026-12-13T15:10:08",
+      "from": "v0.5",
+      "to": "v0.6"
     }
   ]
 }

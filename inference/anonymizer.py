@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 CARD = "<CARD>"
 ACCOUNT = "<ACCOUNT>"
@@ -36,13 +37,24 @@ _PHONE_RE = re.compile(
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 
 
+_NAMES_TTL_SEC = 300.0
+_names_cache: tuple[float, list[str]] | None = None
+
+
 def _names() -> list[str]:
+    """Словарь имён из БД, кэш на процесс (TTL): не ходить в SQL на каждое сообщение."""
+    global _names_cache
+    now = time.monotonic()
+    if _names_cache is not None and now - _names_cache[0] < _NAMES_TTL_SEC:
+        return list(_names_cache[1])
     try:
         from services.store import clients_all_names
 
-        return [name for name in clients_all_names() if name and len(name) >= 2]
+        names = [name for name in clients_all_names() if name and len(name) >= 2]
     except Exception:  # noqa: BLE001 — без БД анонимизатор всё равно работает
-        return ["Анна", "Борис"]
+        names = ["Анна", "Борис"]
+    _names_cache = (now, names)
+    return list(names)
 
 
 def mask_text(text: str) -> str:
@@ -102,6 +114,18 @@ def mask_messages(messages: list[dict]) -> list[dict]:
     return result
 
 
+def _safe_print(text: str) -> None:
+    """Печать лога анонимизатора: cp1251-консоль Windows не должна ронять вызов.
+
+    Обычный print кириллицы в cp1251 бросает UnicodeEncodeError; здесь —
+    ASCII-представление с unicode-эскейпами (маски <PHONE>/<NAME> видны всегда).
+    """
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        print(text.encode("ascii", "backslashreplace").decode("ascii"))
+
+
 class _MaskedCompletions:
     def __init__(self, inner):
         self._inner = inner
@@ -110,11 +134,11 @@ class _MaskedCompletions:
         if kwargs.get("messages"):
             kwargs["messages"] = mask_messages(kwargs["messages"])
             if os.environ.get("ANONYMIZE_LOG", "") == "1":
-                print("[anonymizer] cloud context:", json.dumps(
+                _safe_print("[anonymizer] cloud context: " + json.dumps(
                     kwargs["messages"], ensure_ascii=False)[:2000])
                 for message in kwargs["messages"]:
                     if message.get("role") == "user":
-                        print("[anonymizer] user:", json.dumps(
+                        _safe_print("[anonymizer] user: " + json.dumps(
                             message.get("content", ""), ensure_ascii=False)[:1000])
         return await self._inner.create(*args, **kwargs)
 

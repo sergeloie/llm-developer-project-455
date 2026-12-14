@@ -636,6 +636,40 @@ async def group_8_guided() -> None:
     else:
         os.environ["LLM_LOCAL_BASE_URL"] = saved_url
 
+    # фолбэк «просим JSON»: стек отклонил json_schema (400), второй вызов без
+    # response_format отвечает JSON — guided_chat обязан распарсить его
+    from types import SimpleNamespace as _NS
+
+    class _Fake400(Exception):
+        status_code = 400
+
+    class _FakeCompletions:
+        def __init__(self):
+            self.calls = 0
+
+        async def create(self, **kwargs):
+            self.calls += 1
+            if "response_format" in kwargs:
+                raise _Fake400("json_schema not supported")
+            return _NS(
+                choices=[_NS(message=_NS(content='{"track": "kb"}'))],
+                usage=_NS(prompt_tokens=3, completion_tokens=2),
+            )
+
+    fake_completions = _FakeCompletions()
+    fake_client = _NS(chat=_NS(completions=fake_completions))
+    saved_ctor = guided._client
+    guided._client = lambda: fake_client
+    try:
+        fused = await guided.guided_chat([{"role": "user", "content": "x"}], schema)
+        check("8", "guided_fallback_on_400",
+              fused.get("track") == "kb" and fake_completions.calls == 2,
+              f"результат: {fused}, вызовов: {fake_completions.calls}")
+    except Exception as e:  # noqa: BLE001 — падение это и есть результат проверки
+        check("8", "guided_fallback_on_400", False, repr(e)[:80])
+    finally:
+        guided._client = saved_ctor
+
     saved = os.environ.get("LLM_LOCAL_BASE_URL")
     os.environ["LLM_LOCAL_BASE_URL"] = "http://127.0.0.1:1/v1"  # мёртвый порт
     try:

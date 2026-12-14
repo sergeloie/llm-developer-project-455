@@ -52,7 +52,7 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
         from inference import degrade
         from inference.providers import PROVIDERS
 
-        mode_info = degrade.check(PROVIDERS)
+        mode_info = await degrade.check_async(PROVIDERS)
     except Exception:  # noqa: BLE001 — без degrade-модуля работаем как обычно
         pass
 
@@ -152,22 +152,27 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
 
 
 async def _degrade_turn(session: Session, message: str, emit: Emit, error: str) -> None:
-    """Оба провайдера недоступны: тикет оператору вместо ошибки хода.
+    """Ход упал: тикет оператору вместо ошибки хода, причина — по факту.
 
-    Ход не теряется: обращение создаётся через action-MCP, аудит
-    записывает причину, клиент получает честный текст. SSE события
-    `error` здесь нет — это режим работы, а не поломка чата.
+    Если пробы провайдеров живы (mode != none), причина НЕ «оба провайдера
+    не отвечают»: клиент получает TURN_FAILED_NOTICE, а тема тикета называет
+    фактический режим. NONE_NOTICE — только при mode=none. Ход не теряется:
+    обращение создаётся через action-MCP, аудит записывает причину, SSE
+    события `error` здесь нет.
     """
-    from inference.degrade import NONE_NOTICE
+    from inference.degrade import NONE_NOTICE, TURN_FAILED_NOTICE
     from inference.providers import PROVIDERS
 
     mode_info = "none"
     try:
         from inference import degrade
 
-        mode_info = degrade.check(PROVIDERS)["mode"]
+        mode_info = (await degrade.check_async(PROVIDERS))["mode"]
     except Exception:  # noqa: BLE001 — без degrade-модуля считаем worst case
         pass
+    notice = NONE_NOTICE if mode_info == "none" else TURN_FAILED_NOTICE
+    subject = ("авария: оба провайдера недоступны" if mode_info == "none"
+               else f"ход не обработан: внутренняя ошибка (mode={mode_info})")
     audit.append(session.user.sub, "degrade", "escalated",
                  trace_id=session.trace_id, session_id=session.session_id,
                  detail=f"mode={mode_info}; {error}")
@@ -175,14 +180,14 @@ async def _degrade_turn(session: Session, message: str, emit: Emit, error: str) 
         result = await session.pool.call(
             "actions", "create_ticket",
             {"sub": session.user.sub,
-             "subject": "авария: оба провайдера недоступны",
-             "note": f"ход не обработан ({mode_info}). Сообщение клиента: {message}"},
+             "subject": subject,
+             "note": f"ход не обработан ({mode_info}): {error}. Сообщение клиента: {message}"},
         )
         ticket = result.get("ticket_id", "?")
-        text = f"{NONE_NOTICE} Тикет {ticket}."
+        text = f"{notice} Тикет {ticket}."
     except Exception:  # noqa: BLE001 — тикет-система тоже недоступна: честно говорим
         ticket = "?"
-        text = f"{NONE_NOTICE} (тикет-система также недоступна — обратитесь в отделение.)"
+        text = f"{notice} (тикет-система также недоступна — обратитесь в отделение.)"
         audit.append(session.user.sub, "degrade", "error",
                      trace_id=session.trace_id, session_id=session.session_id,
                      detail="create_ticket failed")

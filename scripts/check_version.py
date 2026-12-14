@@ -31,6 +31,19 @@ VERSIONS_FILE = ROOT / "versions.json"
 FAILURES: list[str] = []
 
 
+def _loaded_ids(base_url: str) -> list[str] | None:
+    """ID загруженных моделей LM Studio (native API); None — API недоступен/не LM Studio."""
+    root = base_url[:-3].rstrip("/") if base_url.endswith("/v1") else base_url
+    try:
+        with httpx.Client(trust_env=False, timeout=10) as client:
+            r = client.get(f"{root}/api/v0/models")
+        if r.status_code != 200:
+            return None
+        return [m.get("id", "") for m in r.json().get("data", []) if m.get("state") == "loaded"]
+    except Exception:  # noqa: BLE001 — не LM Studio: вызывающий уйдёт в фолбэк
+        return None
+
+
 def check(name: str, ok: bool, detail: str = "") -> None:
     print(f"[{'ok ' if ok else 'FAIL'}] {name} {detail}")
     if not ok:
@@ -57,10 +70,11 @@ def main() -> None:
         # 1. чексумма файла
         model_key = release["model"]
         model = data.get("models", {}).get(model_key, {})
-        path_str = model.get("path") or os.environ.get("LLM_LOCAL_MODEL_PATH", "")
+        # путь к GGUF — машинно-зависимый: env (.env) в приоритете над versions.json
+        path_str = os.environ.get("LLM_LOCAL_MODEL_PATH", "") or model.get("path", "")
         path = Path(path_str)
         if not path.exists():
-            check("model_file_exists", False, str(path))
+            check("model_file_exists", False, str(path) or "LLM_LOCAL_MODEL_PATH не задан в .env")
         else:
             h = hashlib.sha256()
             with path.open("rb") as f:
@@ -68,15 +82,25 @@ def main() -> None:
                     h.update(chunk)
             check("sha256_matches", h.hexdigest() == model.get("sha256"), f"{path.name}")
 
-        # 2. сервер крутит ожидаемую модель
+        # 2. сервер крутит ожидаемую модель: LM Studio /v1/models перечисляет
+        # все УСТАНОВЛЕННЫЕ модели — «крутит» подтверждаем только loaded
+        # через нативный /api/v0/models (state=loaded); фолбэк /v1/models —
+        # для одно-модельных стеков (llama.cpp), где список = загруженное.
         base_url = os.environ.get("LLM_LOCAL_BASE_URL", "").rstrip("/")
+        expected = [model_key, release["provider"]["model"]]
         try:
-            with httpx.Client(trust_env=False, timeout=10) as client:
-                r = client.get(f"{base_url}/models")
-                ids = [m.get("id", "") for m in r.json().get("data", [])]
-            check("server_serves_model",
-                  any(model_key in i or release["provider"]["model"] in i for i in ids),
-                  f"{base_url} → {ids[:4]}")
+            loaded = _loaded_ids(base_url)
+            if loaded is not None:
+                check("server_serves_model",
+                      any(e in i for i in loaded for e in expected),
+                      f"{base_url} loaded → {loaded[:4]}")
+            else:
+                with httpx.Client(trust_env=False, timeout=10) as client:
+                    r = client.get(f"{base_url}/models")
+                    ids = [m.get("id", "") for m in r.json().get("data", [])]
+                check("server_serves_model",
+                      any(e in i for i in ids for e in expected),
+                      f"{base_url} → {ids[:4]} (список сервера; загрузка по /v1/models не различается)")
         except Exception as e:  # noqa: BLE001 — сервер недоступен тоже результат
             check("server_serves_model", False, repr(e)[:80])
 

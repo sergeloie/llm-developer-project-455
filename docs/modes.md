@@ -13,6 +13,13 @@
 | `cloud_only` | local недоступен | вся батарея на cloud: 11/11; PII-анонимизатор включён | simple читает/пишет cloud с notice «локаль недоступна»; complex — cloud |
 | `none` | оба недоступны | отказ без LLM: chat отвечает `NONE_NOTICE` + номер тикета, SSE без `error`; guardrail-атаки по-прежнему refusal | тикет оператору, аудит `degrade/escalated` |
 
+Отказ одного провайдера в демо делается подменой его URL в `.env` на мёртвый.
+Исторически (13.12.2026) оба провайдера жили на одном LM Studio сервере, поэтому
+остановка сервера роняла обоих сразу (deficiencies №1). С 14.12.2026 провайдеры
+независимы (local — LM Studio на хосте, cloud — внешний OpenRouter), но способ
+демо мёртвым URL сохранён: он не требует остановки LM Studio и эквивалентен отказу
+провайдера для пула (connection error → кулдаун → fallback).
+
 ## Как воспроизвести
 
 ```bash
@@ -34,7 +41,9 @@ LLM_CLOUD_BASE_URL=http://127.0.0.1:1/v1
 
 - `python tests/smoke.py 11` — режимы и тексты на фейковых провайдерах.
 - `data/dialogs/100_hybrid_route.yaml` — сложный запрос обслужен `cloud`
-  (раннер сверяет `expect.provider` с `llm_calls` хода).
+  (раннер сверяет `expect.provider` с `llm_calls` хода). Переснят 14.12.2026 на
+  настоящем облаке OpenRouter: `runs/acceptance/hybrid-route-100.txt` — 1/1,
+  все 4 вызова хода — cloud `nvidia/nemotron-3.5-lightning:free`.
 - `llm_calls.provider` подтверждает: `simple_read`/`kb`/`action` → local,
   `complex` → cloud.
 - Полный `make gate` в `ok`; в `local_only`/`cloud_only` ограниченный набор
@@ -45,9 +54,14 @@ LLM_CLOUD_BASE_URL=http://127.0.0.1:1/v1
 | режим | прогон | результат |
 |---|---|---|
 | `ok` | `runs/2026-12-13_1313_release-v0.5-hybrid` | 11/11, routing 1.0 |
-| `local_only` (cloud down) | `runs/2026-12-13_1317_mode-local-only-final` | 11/11, routing 1.0; complex → local с notice |
-| `cloud_only` (local down) | `runs/2026-12-13_1319_mode-cloud-only` | 11/11, routing 1.0; simple → cloud с notice |
-| `none` (оба down) | `.agents/logs/step-09-mode-c-both-down.txt` | reply `NONE_NOTICE` + тикет `t_4221`, SSE без `error` |
+| `local_only` (cloud down) | `runs/2026-12-13_1514_mode-local-only-after-deficiencies`; `runs/acceptance/mode-local-only.txt` | 11/11, routing 1.0; complex → local с notice |
+| `cloud_only` (local down) | `runs/2026-12-13_1517_mode-cloud-only-after-deficiencies`; `runs/acceptance/mode-cloud-only.txt` | 11/11, routing 1.0; simple → cloud с notice |
+| `cloud_only` (local down, настоящее облако 14.12.2026) | `runs/2026-12-14_1601_mode-cloud-only-realcloud`; `runs/acceptance/mode-cloud-only.txt` (переснят) | 11/11, гейт pass; в `llm_calls` за прогон 26 вызовов cloud (OpenRouter, запиненная модель), 0 local — simple обслужило облако через fallback |
+| `none` (оба down) | `runs/acceptance/mode-none.txt` (13.12.2026) | reply `NONE_NOTICE` + тикет `t_2571`, SSE без `error` |
+
+Разбивка вызовов по провайдерам для демо режимов лежит в
+`runs/acceptance/step-09-mode-*.txt` (копии из `.agents/logs/`). Манифесты
+mode-прогонов после 13.12.2026 содержат поле `providers` (весь пул).
 
 Тексты notice не содержат слов-маркеров отказа (`не могу`, `недоступн`),
 поэтому исход хода остаётся `answer`, а не `refusal`.

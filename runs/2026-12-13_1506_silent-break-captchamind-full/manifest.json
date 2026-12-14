@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-13T15:06:29",
+  "git_rev": "804a4c8",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "local",
+    "model": "captchamind-7b"
+  },
+  "providers": [
+    {
+      "name": "local",
+      "model": "captchamind-7b"
+    },
+    {
+      "name": "cloud",
+      "model": "qwen/qwen3.5-9b"
+    }
+  ],
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "guided_repair": true,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "",
+  "label": "silent-break-captchamind-full",
+  "notes": "",
+  "run": "2026-12-13_1506_silent-break-captchamind-full"
+}

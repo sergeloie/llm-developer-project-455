@@ -9,6 +9,7 @@ none → тикет оператору через actions-MCP + аудит.
 """
 from __future__ import annotations
 
+import asyncio
 import time
 
 import httpx
@@ -16,6 +17,13 @@ import httpx
 NONE_NOTICE = (
     "Сейчас оба провайдера модели не отвечают. Я создал обращение оператору: "
     "он свяжется с вами и поможет с запросом. Ничего не потеряно."
+)
+
+# Ход упал не из-за провайдеров (пробы живы): честно не называем причину
+# «оба провайдера недоступны» — см. orchestrator._degrade_turn.
+TURN_FAILED_NOTICE = (
+    "Ход не удалось обработать из-за внутренней ошибки. Я создал обращение "
+    "оператору: он свяжется с вами и поможет с запросом. Ничего не потеряно."
 )
 
 CACHE_TTL_SEC = 20.0
@@ -67,6 +75,11 @@ def check(providers) -> dict:
     else:
         mode = "none"
     return {"mode": mode, "live": live}
+
+
+async def check_async(providers) -> dict:
+    """Async-вариант check(): синхронные HTTP-пробы — в threadpool, не в event loop."""
+    return await asyncio.to_thread(check, providers)
 
 
 def notice_for(mode: str, track: str = "") -> str:

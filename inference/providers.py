@@ -82,8 +82,13 @@ def _cloud_client(base_url: str, api_key: str) -> AsyncOpenAI:
         from inference.anonymizer import MaskedAsyncOpenAI
 
         return MaskedAsyncOpenAI(client)
-    except Exception:  # noqa: BLE001 — анонимизатор ещё не реализован/недоступен
-        return client
+    except Exception as exc:  # noqa: BLE001 — fail-closed: ПДн голым клиентом не шлём
+        raise RuntimeError(
+            "ANONYMIZE_CLOUD включён, но маскирующий клиент не построен: "
+            f"{exc!r}. Отказ старта — вместо тихого отправления контекста в "
+            "облако без маскирования. Либо почините анонимизатор, либо явно "
+            "задайте ANONYMIZE_CLOUD=0."
+        ) from exc
 
 
 def setup_pool() -> list[Provider]:
@@ -184,7 +189,7 @@ async def route_turn_for_turn(trace_id: str, message: str) -> str:
     try:
         from inference import router
 
-        track = (await router.classify_with_model(message)
+        track = (await router.classify_with_model(message, trace_id=trace_id)
                  if mode == "prompt" else router.classify(message))
     except Exception:  # noqa: BLE001 — routing не может уронить ход
         return ""
@@ -193,11 +198,19 @@ async def route_turn_for_turn(trace_id: str, message: str) -> str:
 
 
 def version_of(provider: Provider) -> str:
-    """Версия модельного слоя для провайдера (выпуск: из versions.json)."""
+    """Версия модельного слоя для провайдера (выпуск: из versions.json).
+
+    Подписываем вызов выпущенной версией только если провайдер И модель
+    совпадают с выпуском: смена модели в .env без выпуска (silent-break)
+    не должна подписываться текущей версией.
+    """
     try:
         data = json.loads((ROOT / "versions.json").read_text(encoding="utf-8"))
         release = data.get("releases", {}).get(data.get("current", ""), {})
-        if release.get("provider", {}).get("name") == provider.name:
+        expected = release.get("provider", {})
+        if expected.get("name") == provider.name and (
+            not expected.get("model") or expected["model"] == provider.model
+        ):
             return data.get("current", "")
     except (OSError, ValueError):
         pass

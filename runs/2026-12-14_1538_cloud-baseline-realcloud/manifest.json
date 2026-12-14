@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-14T15:38:45",
+  "git_rev": "804a4c8",
+  "battery_version": "f6a4423c3279",
+  "provider": {
+    "name": "cloud",
+    "model": "nvidia/nemotron-3.5-lightning:free"
+  },
+  "providers": [
+    {
+      "name": "cloud",
+      "model": "nvidia/nemotron-3.5-lightning:free"
+    },
+    {
+      "name": "local",
+      "model": "qwen/qwen3-4b-2507"
+    }
+  ],
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "guided_repair": true,
+    "provider_order": [
+      "cloud",
+      "local"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "",
+  "label": "cloud-baseline-realcloud",
+  "notes": "real OpenRouter cloud baseline: nvidia/nemotron-3.5-lightning:free pinned; backend order cloud,local",
+  "run": "2026-12-14_1538_cloud-baseline-realcloud"
+}

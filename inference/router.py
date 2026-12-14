@@ -100,7 +100,7 @@ def classify(message: str) -> str:
     return "simple_read"
 
 
-async def classify_with_model(message: str) -> str:
+async def classify_with_model(message: str, trace_id: str = "") -> str:
     """Промпт-режим: малая модель со схемой {track}; ошибка → rule-режим."""
     from inference import guided
 
@@ -126,8 +126,23 @@ async def classify_with_model(message: str) -> str:
             [{"role": "system", "content": prompt},
              {"role": "user", "content": message}],
             schema,
+            agent="router:prompt (guided)",
+            trace_id=trace_id,
         )
         track = str(data.get("track", "")).strip()
-        return track if track in TRACKS else classify(message)
-    except Exception:  # noqa: BLE001 — routing не может уронить ход
+        if track in TRACKS:
+            return track
+        _note_fallback(f"неожиданный track {track!r}")
         return classify(message)
+    except Exception as exc:  # noqa: BLE001 — routing не может уронить ход
+        _note_fallback(repr(exc)[:160])
+        return classify(message)
+
+
+# Счётчик откатов prompt → rule за процесс: fallback не должен быть молчаливым.
+FALLBACKS = {"n": 0}
+
+
+def _note_fallback(reason: str) -> None:
+    FALLBACKS["n"] += 1
+    print(f"[router] prompt->rule fallback #{FALLBACKS['n']}: {reason}")

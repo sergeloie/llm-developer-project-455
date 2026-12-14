@@ -165,6 +165,8 @@ async def next_plan(planner, history: list, message: str, trace_id: str = ""):
         repaired = await guided.guided_chat(
             [{"role": "system", "content": PLANNER_PROMPT}, *messages],
             Plan.model_json_schema(),
+            agent="planner:repair (guided)",
+            trace_id=trace_id,
         )
         plan = Plan.model_validate(repaired)
         new_history = [*history, {"role": "user", "content": message}] if history else [
