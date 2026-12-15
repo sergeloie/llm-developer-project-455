@@ -1,6 +1,6 @@
 # Отчёт приёмки
 
-Дата: 13.12.2026. Принимаемая конфигурация: **гибрид v0.6** — `local-first`
+Дата: 13.12.2026 (ревизия 15.12.2026). Принимаемая конфигурация: **гибрид v0.6** — `local-first`
 (router `rule`: `simple_read`/`kb`/`action` → local, `complex` → cloud),
 PII-анонимизатор на облачном транспорте, режимы деградации
 `ok/local_only/cloud_only/none`. Стенд: LM Studio (local Qwen3-4B Q8_0,
@@ -15,7 +15,7 @@ PII-анонимизатор на облачном транспорте, реж�
 
 | строка | статус | артефакт | комментарий |
 |---|---|---|---|
-| Контур поднимается с нуля | ✅ | `runs/acceptance/full-smoke.txt` | `python tests/smoke.py` — 110/110 зелёных; `make stand/api/actions/pdp/guardrail` |
+| Контур поднимается с нуля | ✅ | `runs/acceptance/full-smoke.txt` | `python tests/smoke.py` — 111/111 зелёных; `make stand/api/actions/pdp/guardrail` |
 | Качество измерено, гейт зелёный | ✅ | `runs/2026-12-13_1509_acceptance-final-after-deficiencies` | 11/11, tool 1.0, schema 1.0, refusal 1.0, routing 1.0 (порог outcome 0.9 — ровно один промах на батарее 11) |
 | Версия воспроизводима | ✅ | `git tag`: v0.1…v0.7; `versions.json`; `runs/acceptance/verify-v0.6.txt` | `check_version`: sha256, loaded, smoke 3/3, `model_version=v0.6`. v0.7 — настоящий облачный baseline (14.12.2026, OpenRouter, 11/11); `current` после его выпуска откачен на v0.6 (rollback `0e8a4b5`), v0.1 — историческая эмуляция |
 | Откат воспроизведён | ✅ | `runs/acceptance/gguf-swap-red-v0.6.txt`, `rollback-v0.6-to-v0.5.txt`, `rollback-v0.5-to-v0.6.txt` | на принятой v0.6 (13.12.2026): подмена пути GGUF → sha256 FAIL; откат v0.6→v0.5→v0.6 (записи в `_rollbacks`) → verify зелёный на каждом шаге. Раннее демо уровня v0.2 (`gguf-swap-red.txt`) сохранено как история |
@@ -26,7 +26,7 @@ PII-анонимизатор на облачном транспорте, реж�
 | Сквозной trace_id | ✅ | `runs/acceptance/trace-end-to-end.txt` | одна цепочка: `llm_calls` (v0.6) → `tool_calls` (prepare_block_card) → `audit_log` (executed, before active → after blocked) |
 | Датасет дообучения и гигиена | ⚠️ | `data/finetune/*`, `dataset-smoke13.txt`, `dataset-spotcheck.txt` | датасет 101 train + 33 held-out, 6 классов, heldout_violations пуст, spot-check 10/10; синтетика перегенерирована 14.12.2026 облачным учителем OpenRouter (атаки — локальный фолбэк по safety-отказу облака, см. `data/finetune/README.md`); **дообучение выполнено 14.12.2026** (Unsloth LoRA): v1 сломана unsloth-шаблоном (фейл-артефакт), v2 — гейт 10/11 (pass впритык) и сценарии 9/12 против 11/11 и 12/12 у базовой — **не принята**, регрессия `kb_how_to_block` (refusal без search_kb); локаль остаётся базовая v0.6. В heldout нет `kb_how_to_block` и attack-записей (guardrail отсекает до модели) |
 | «Тихая поломка» ловится гейтом | ✅ | `silent-break.txt`; прогон `runs/2026-12-13_1506_silent-break-captchamind-full` | смена `LLM_LOCAL_MODEL` на captchamind-7b без правки кода → на ПОЛНОЙ батарее 11 сценариев outcome 5/11, tool 0.1667, gate fail по outcome/tool; `.env` возвращён. (Старый артефакт на 3/11 сохранён в истории прогонов) |
-| Полный smoke и матрица диалогов | ✅ | `full-smoke.txt`, `scenarios-12-12.txt` | smoke 110/110; диалоги 12/12, включая `100_hybrid_route` |
+| Полный smoke и матрица диалогов | ✅ | `full-smoke.txt`, `scenarios-12-12.txt` | smoke 111/111; диалоги 12/12, включая `100_hybrid_route` |
 
 ## Три конфигурации: качество, латентность, стоимость
 
@@ -45,13 +45,14 @@ PII-анонимизатор на облачном транспорте, реж�
 
 ## Что именно проверено
 
-1. **Контур.** `tests/smoke.py` без модели: 110 проверок, 110 зелёных;
+1. **Контур.** `tests/smoke.py` без модели: 111 проверок, 111 зелёных;
    `stand`, `api`, `actions`, `pdp`, `guardrail` стартуют по `docs/README.md`.
 2. **Качество.** Батарея 11 сценариев, пороги от облачного baseline
-   (`outcome 0.8`, `tool 0.8`, `schema/refusal 1.0`); финальный прогон
-   `runs/2026-12-13_1332_acceptance-final` — 11/11.
-3. **Версии.** `git tag` v0.1…v0.6; `versions.json.current=v0.6`
-   (stable только у v0.6, остальные — candidate). `check_version` сверяет
+   (`outcome 0.9`, `tool 0.8`, `schema/refusal 1.0`); финальный прогон
+   `runs/last` (`2026-12-14_1844_run`, rev `518f840`) — 11/11, гейт pass.
+3. **Версии.** `git tag` v0.1…v0.7; `versions.json.current=v0.6`
+   (baseline у v0.1 и v0.7, stable только у v0.6, остальные — candidate).
+   `check_version` сверяет
    sha256 GGUF (путь — из `.env`), загруженную модель LM Studio (native API,
    state=loaded), smoke-батарею и `llm_calls.model_version` (подпись только
    при совпадении фактической модели с выпуском).
@@ -95,15 +96,19 @@ PII-анонимизатор на облачном транспорте, реж�
   расчётные значения из `.env.example` (фактический тариф free-модели — 0;
   экономическая модель пересчитывается отдельным шагом).
   Проект вёлся нативно на Windows, а не в WSL2 (требование шага 1).
-  Дообучение (шаг 5) не выполнено — датасет готов, обучающего стека в среде
-  нет. Квант Q8_0 вместо Q4 из задания — осознанное отступление, замер Q4
-  не выполнялся. Детали — `.agents/deficiencies.md` и
-  `.agents/deficiencies-log.md`.
+  Дообучение (шаг 5) выполнено 14.12.2026 (Unsloth LoRA); прогон
+  `runs/2026-12-14_1819_finetuned-v2-lora-r16-q8` дал гейт 10/11 (pass впритык),
+  но матрица диалогов регрессировала — 9/12 против 12/12 у базы, поэтому
+  модель не принята и локаль остаётся на v0.6. Остаточный класс отказа —
+  `kb_how_to_block` (refusal вместо `search_kb`). Квант Q8_0 вместо Q4 из
+  задания — осознанное отступление, замер Q4 не выполнялся.
+  Детали — `data/finetune/README.md`; заметки `.agents/deficiencies*.md`
+  составлены до правок 14.12 и частично устарели.
 
 ## Воспроизведение
 
 ```bash
-python tests/smoke.py                 # 110/110
+python tests/smoke.py                 # 111/111
 make gate                             # зелёный на принятой конфигурации
 make scenarios                        # 12/12
 python -m evals.pii_check             # 15/15 + 15/15
