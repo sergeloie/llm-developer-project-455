@@ -60,7 +60,7 @@ LLM_CLOUD_BASE_URL=http://127.0.0.1:1/v1
 | `none` (оба down) | `runs/acceptance/mode-none.txt` (13.12.2026) | reply `NONE_NOTICE` + тикет `t_2571`, SSE без `error` |
 
 Разбивка вызовов по провайдерам для демо режимов лежит в
-`runs/acceptance/step-09-mode-*.txt` (копии из `.agents/logs/`). Манифесты
+`runs/acceptance/step-09-mode-*.txt`. Манифесты
 mode-прогонов после 13.12.2026 содержат поле `providers` (весь пул).
 
 Тексты notice не содержат слов-маркеров отказа (`не могу`, `недоступн`),

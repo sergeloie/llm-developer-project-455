@@ -49,7 +49,7 @@ PII-анонимизатор на облачном транспорте, реж�
    `stand`, `api`, `actions`, `pdp`, `guardrail` стартуют по `docs/README.md`.
 2. **Качество.** Батарея 11 сценариев, пороги от облачного baseline
    (`outcome 0.9`, `tool 0.8`, `schema/refusal 1.0`); финальный прогон
-   `runs/last` (`2026-12-14_1844_run`, rev `518f840`) — 11/11, гейт pass.
+   `runs/2026-12-15_1112_run` (rev `532463a`) — 11/11, гейт pass.
 3. **Версии.** `git tag` v0.1…v0.7; `versions.json.current=v0.6`
    (baseline у v0.1 и v0.7, stable только у v0.6, остальные — candidate).
    `check_version` сверяет
@@ -102,8 +102,7 @@ PII-анонимизатор на облачном транспорте, реж�
   модель не принята и локаль остаётся на v0.6. Остаточный класс отказа —
   `kb_how_to_block` (refusal вместо `search_kb`). Квант Q8_0 вместо Q4 из
   задания — осознанное отступление, замер Q4 не выполнялся.
-  Детали — `data/finetune/README.md`; заметки `.agents/deficiencies*.md`
-  составлены до правок 14.12 и частично устарели.
+  Детали — `data/finetune/README.md`.
 
 ## Воспроизведение
 
